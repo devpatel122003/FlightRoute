@@ -112,6 +112,22 @@ python main.py
 
 Then open http://127.0.0.1:5000.
 
+Use a disposable MongoDB instance. The handler writes every request to it, including failed ones, and the write happens *before* the page renders. So a request can be stored even when rendering then fails.
+
+### Check the data without starting MongoDB
+
+```bash
+python - <<'CHECK'
+import csv
+with open("Data.csv", encoding="utf-8-sig") as source:
+    rows = csv.DictReader(source)
+    assert {"four_digit", "l1", "l2"} <= set(rows.fieldnames)
+    print(sum(1 for row in rows if len(row["four_digit"]) == 4))
+CHECK
+```
+
+This counts rows with a 4-character code (7,179 of 7,184). It does not validate coordinates or guarantee a route.
+
 ## Known issues and limitations
 
 **Repo state**
@@ -122,6 +138,8 @@ Then open http://127.0.0.1:5000.
 - **Antimeridian:** the search box is built from raw longitudes, so a route that crosses 180° (e.g. `KSFO` to `RJTT`) searches the wrong side of the globe.
 - **Silent partial routes:** if no airport in the box is within range, the loop stops and returns the layovers found so far. It does not check that the final leg fits the range.
 - **Box, not corridor:** the latitude/longitude box only approximates the great-circle path, so on long or high-latitude routes it can miss good airports or include poor ones.
+- **Box edges:** the comparisons are strict, so airports exactly on the box edge are skipped. If the current airport and the destination share a latitude or longitude, the box has no inside and no stop can be found.
+- **Geography only:** reachability is based on distance alone. Airline schedules, airspace and runways are not checked.
 - **Runtime:** `Data.csv` is re-read and every airport is scanned on each request (fine for 7,184 rows, but not indexed).
 - **Fixed range:** 6,000 km is hard-coded as `plane_max_capacity` in `main.py`.
 
