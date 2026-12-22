@@ -1,0 +1,4 @@
+flask>=2.2
+pandas>=1.5
+numpy>=1.23
+pymongo>=4.0
